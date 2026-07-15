@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoTerminal — Learn Go Like a Pro</title>
+  <meta name="description" content="A gamified, terminal-themed interactive platform to learn Go (Golang) from scratch to production-grade backend engineering." />
+  <meta name="theme-color" content="#00ff41" />
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/terminal.css" />
+  <link rel="stylesheet" href="styles/animations.css" />
+  <link rel="stylesheet" href="styles/components.css" />
+  <link rel="stylesheet" href="styles/layout.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     ROOT APP CONTAINER
+     ════════════════════════════════════════════════════════════ -->
+<div id="app" class="view-home">
+
+  <!-- ── HUD (always visible in app view) ──────────────────────── -->
+  <header id="hud">
+    <div class="hud-logo">
+      <span class="logo-icon">⬡</span>
+      <span>GoTerminal</span>
+    </div>
+
+    <div class="hud-xp-section">
+      <div class="hud-level" data-tooltip="Your current level and title">
+        <span class="lv-label">LV</span>
+        <span class="lv-num" id="hud-level-num">1</span>
+        <span class="lv-title" id="hud-level-title">Absolute Beginner</span>
+      </div>
+      <div class="hud-xp-bar-wrap">
+        <div class="hud-xp-label">
+          <span class="text-mono text-xs">XP</span>
+          <span class="text-mono text-xs text-dim">
+            <span id="hud-xp-current">0</span> / <span id="hud-xp-needed">100</span>
+          </span>
+        </div>
+        <div class="hud-xp-bar">
+          <div class="hud-xp-fill" id="hud-xp-fill" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-streak" data-tooltip="Daily learning streak">
+      <span class="streak-icon">🔥</span>
+      <span class="streak-num" id="hud-streak-num">0</span>
+      <span class="streak-label">streak</span>
+    </div>
+
+    <div class="hud-actions">
+      <button class="btn btn-ghost btn-sm" id="toggle-playground-btn"
+              onclick="App.togglePlayground()" data-tooltip="Toggle code playground">
+        ◨ Playground
+      </button>
+      <button class="btn btn-ghost btn-sm"
+              onclick="App.navigateToDashboard()" data-tooltip="View dashboard">
+        ⊞ Dashboard
+      </button>
+      <button class="btn btn-ghost btn-sm"
+              onclick="App.navigateToHome()" data-tooltip="Go to home">
+        ⌂ Home
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Sidebar ─────────────────────────────────────────────── -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">📚 Curriculum</div>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <!-- Populated by app.js renderSidebar() -->
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm w-full" style="justify-content:flex-start;gap:8px"
+              onclick="App.resetState()">
+        ⚙ Reset Progress
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Home View ───────────────────────────────────────────── -->
+  <div id="home-view" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;position:relative;overflow:hidden">
+    <canvas id="matrix-canvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+
+    <div class="home-content" style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:32px;padding:32px;max-width:700px;width:100%">
+
+      <!-- ASCII Logo -->
+      <pre class="home-logo-ascii" aria-label="GoTerminal logo">
+  ██████╗  ██████╗     ████████╗███████╗██████╗ ███╗   ███╗
+ ██╔════╝ ██╔═══██╗    ╚══██╔══╝██╔════╝██╔══██╗████╗ ████║
+ ██║  ███╗██║   ██║       ██║   █████╗  ██████╔╝██╔████╔██║
+ ██║   ██║██║   ██║       ██║   ██╔══╝  ██╔══██╗██║╚██╔╝██║
+ ╚██████╔╝╚██████╔╝       ██║   ███████╗██║  ██║██║ ╚═╝ ██║
+  ╚═════╝  ╚═════╝        ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝</pre>
+
+      <!-- Tagline -->
+      <div class="home-tagline" style="text-align:center">
+        <div class="main-line">Learn Go. Build Production Systems. Level Up.</div>
+        <div class="sub-line text-dim">Terminal-themed · Gamified · From scratch to backend engineer</div>
+      </div>
+
+      <!-- Terminal Animation -->
+      <div class="terminal-window home-terminal" style="width:100%;max-width:580px">
+        <div class="terminal-titlebar">
+          <div class="traffic-lights">
+            <div class="traffic-dot dot-red"></div>
+            <div class="traffic-dot dot-yellow"></div>
+            <div class="traffic-dot dot-green"></div>
+          </div>
+          <div class="terminal-title">gopher@goTerminal — bash</div>
+        </div>
+        <div class="terminal-body" id="home-terminal" style="min-height:140px;padding:16px"></div>
+      </div>
+
+      <!-- Stats Row -->
+      <div style="display:flex;gap:16px;width:100%">
+        <div class="stat-card">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-value text-green" id="stat-level">1</div>
+          <div class="stat-label">Level</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📚</div>
+          <div class="stat-value text-cyan" id="stat-lessons">0</div>
+          <div class="stat-label">Lessons</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏅</div>
+          <div class="stat-value text-gold" id="stat-badges">0</div>
+          <div class="stat-label">Badges</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-value text-amber" id="stat-streak">0</div>
+          <div class="stat-label">Streak</div>
+        </div>
+      </div>
+
+      <!-- CTA Buttons -->
+      <div class="home-cta">
+        <button class="btn btn-primary btn-lg" onclick="App.navigateToLesson('p1-l1')"
+                style="font-size:1rem;padding:14px 40px">
+          🚀 Start Learning Go
+        </button>
+        <button class="btn btn-secondary btn-lg" onclick="App.navigateToDashboard()"
+                style="font-size:1rem;padding:14px 32px">
+          ⊞ Dashboard
+        </button>
+      </div>
+
+      <!-- Version tag -->
+      <div class="text-dim text-xs text-mono" style="opacity:0.4">
+        GoTerminal v1.0 · 6 Phases · 69 Lessons · 50+ Badges · Boss Battles
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Main Content ────────────────────────────────────────── -->
+  <main id="content">
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" style="display:none;height:100%;overflow-y:auto">
+      <!-- Populated by App.renderDashboard() -->
+    </div>
+
+    <!-- Lesson View -->
+    <div id="lesson-view" style="display:none;height:100%;overflow-y:auto">
+      <!-- Populated by App.renderLesson() -->
+    </div>
+
+  </main>
+
+  <!-- ── Playground Panel ────────────────────────────────────── -->
+  <section id="playground">
+    <div class="playground-header">
+      <span class="playground-title">💻 Go Playground</span>
+      <button class="btn btn-ghost btn-sm" onclick="App.togglePlayground()" data-tooltip="Close playground">✕</button>
+    </div>
+
+    <div class="editor-area">
+      <div id="monaco-editor"></div>
+    </div>
+
+    <div class="playground-footer">
+      <button class="btn btn-primary btn-sm" id="run-btn"
+              onclick="Playground.runCurrentCode()">
+        ▶ Run <kbd>Ctrl+↵</kbd>
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="Playground.resetToDefault()"
+              data-tooltip="Reset to lesson starter code">
+        ↺ Reset
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="Playground.shareCode()"
+              data-tooltip="Open in go.dev/play">
+        ↗ go.dev/play
+      </button>
+    </div>
+
+    <div class="output-panel" id="output-panel">
+      <div class="output-line">
+        <span class="output-prefix">$</span>
+        <span class="output-text info">// Run your code to see output here</span>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /#app -->
+
+<!-- ═══════════════════════════════════════════════════════════════
+     GLOBAL OVERLAYS (outside #app grid)
+     ════════════════════════════════════════════════════════════ -->
+
+<!-- Name Prompt (first time) -->
+<div id="name-prompt-overlay" class="name-prompt-overlay" style="display:none">
+  <div class="name-prompt-box">
+    <div style="font-size:3rem;margin-bottom:16px">🦫</div>
+    <h2 class="text-mono text-green" style="font-size:1.4rem;margin-bottom:8px">
+      Welcome to GoTerminal
+    </h2>
+    <p class="text-dim text-sm" style="margin-bottom:4px">
+      The terminal-themed Go learning platform.
+    </p>
+    <p class="text-secondary text-sm">
+      What should we call you, future Gopher?
+    </p>
+    <input
+      type="text"
+      id="name-input"
+      class="name-input"
+      placeholder="Enter your name..."
+      maxlength="30"
+      autocomplete="off"
+      spellcheck="false"
+      onkeydown="if(event.key==='Enter') App.submitName()"
+    />
+    <button class="btn btn-primary btn-lg w-full" onclick="App.submitName()">
+      Begin Journey →
+    </button>
+    <div class="text-dim text-xs text-mono" style="margin-top:16px;opacity:0.5">
+      Your progress is saved locally in your browser.
+    </div>
+  </div>
+</div>
+
+<!-- Boss Battle Overlay -->
+<div id="boss-overlay">
+  <div style="text-align:center;margin-bottom:24px">
+    <div class="boss-title" id="boss-title" data-text="⚔️ BOSS BATTLE">⚔️ BOSS BATTLE</div>
+    <div class="boss-subtitle" id="boss-subtitle">Phase Challenge</div>
+  </div>
+
+  <div class="boss-timer" id="boss-timer">10:00</div>
+
+  <div class="boss-content">
+    <div class="callout callout-danger" style="margin-bottom:16px">
+      <span class="callout-icon">⚔️</span>
+      <div class="callout-content">
+        <strong>Challenge</strong>
+        <pre id="boss-prompt" style="white-space:pre-wrap;font-family:var(--font-mono);font-size:0.8rem;margin-top:8px;color:var(--text-primary)"></pre>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-primary" onclick="Gamification.completeBossBattle(App._currentBossPhase || 'phase1')"
+              style="flex:1">
+        ⚔️ Submit Solution
+      </button>
+      <button class="btn btn-danger" onclick="Gamification.exitBossBattle()">
+        🏳️ Retreat
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Level Up Overlay -->
+<div id="levelup-overlay">
+  <div class="levelup-content">
+    <div class="levelup-label">LEVEL UP!</div>
+    <div class="levelup-num" id="levelup-num">2</div>
+    <div class="levelup-title-text" id="levelup-title-text">Syntax Learner</div>
+  </div>
+</div>
+
+<!-- Screen Flash -->
+<div id="screen-flash"></div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     JAVASCRIPT — Load order matters!
+     ════════════════════════════════════════════════════════════ -->
+
+<!-- 1. Curriculum data (no dependencies) -->
+<script src="curriculum.js"></script>
+
+<!-- 2. Gamification engine (no DOM deps yet) -->
+<script src="gamification.js"></script>
+
+<!-- 3. Terminal renderer -->
+<script src="terminal.js"></script>
+
+<!-- 4. Code playground -->
+<script src="playground.js"></script>
+
+<!-- 5. App controller (depends on all above) -->
+<script src="app.js"></script>
+
+<!-- 6. Bootstrap on DOM ready -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+
+    // ── Keyboard shortcuts ─────────────────────────────────────
+    document.addEventListener('keydown', function (e) {
+      // Escape: close boss battle
+      if (e.key === 'Escape') {
+        const boss = document.getElementById('boss-overlay');
+        if (boss && boss.classList.contains('active')) {
+          Gamification.exitBossBattle();
+        }
+      }
+    });
+
+    // ── Easter egg: terminal input listener ────────────────────
+    let easterBuffer = '';
+    document.addEventListener('keypress', function (e) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      easterBuffer = (easterBuffer + e.key).slice(-20).toLowerCase();
+      Gamification.checkEasterEgg(easterBuffer);
+    });
+
+    // ── Prevent accidental navigation ─────────────────────────
+    window.addEventListener('beforeunload', function (e) {
+      // Only warn if there's meaningful progress
+      if (App.state && App.state.progress.completedLessons.length > 0) {
+        // Don't block — just save state
+        // e.preventDefault() — removed to allow easy refresh
+      }
+    });
+
+    // ── Start the app ──────────────────────────────────────────
+    try {
+      App.init();
+    } catch (err) {
+      console.error('GoTerminal boot failed:', err);
+      document.body.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#070a0f;color:#ff4757;font-family:monospace;text-align:center;padding:32px">
+          <div>
+            <div style="font-size:2rem;margin-bottom:16px">⚠️</div>
+            <div style="font-size:1.2rem;margin-bottom:8px">Boot Error</div>
+            <div style="color:#8b949e;font-size:0.8rem">${err.message}</div>
+            <button onclick="localStorage.clear();location.reload()" style="margin-top:24px;padding:8px 24px;background:#00ff41;color:#070a0f;border:none;border-radius:6px;cursor:pointer;font-family:monospace;font-weight:700">
+              Reset & Reload
+            </button>
+          </div>
+        </div>`;
+    }
+
+    // ── Console easter egg ─────────────────────────────────────
+    console.log('%c⬡ GoTerminal', 'color:#00ff41;font-size:2rem;font-weight:bold;text-shadow:0 0 10px #00ff41');
+    console.log('%cLearn Go like a Pro. Type %cgopher%c in the page to summon a secret!', 'color:#8b949e', 'color:#00ff41;font-weight:bold', 'color:#8b949e');
+    console.log('%cKonami code: ↑↑↓↓←→←→BA — try it!', 'color:#ffd700');
+
+  });
+</script>
+
+</body>
+</html>
