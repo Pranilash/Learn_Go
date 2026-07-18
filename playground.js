@@ -10,6 +10,10 @@ window.Playground = (function () {
   let isRunning    = false;
   let currentCode  = '';
 
+  let term = null;
+  let fitAddon = null;
+  let currentInput = '';
+
   /* ── Monaco Loader ──────────────────────────────────────────── */
   function loadMonaco() {
     return new Promise((resolve) => {
@@ -69,8 +73,110 @@ window.Playground = (function () {
     });
   }
 
-  /* ── Init Editor ────────────────────────────────────────────── */
+  /* ── XTerm Integration ──────────────────────────────────────── */
+  function initTerminal() {
+    const termContainer = document.getElementById('output-panel');
+    if (!termContainer || !window.Terminal) return;
+
+    termContainer.innerHTML = '';
+    termContainer.style.padding = '8px';
+    termContainer.style.background = '#070a0f';
+
+    term = new window.XTermTerminal({
+      theme: {
+        background: '#070a0f',
+        foreground: '#e6edf3',
+        cursor: '#00ff41',
+        black: '#000000', red: '#ff4757', green: '#00ff41', yellow: '#ffa502',
+        blue: '#00d4ff', magenta: '#a855f7', cyan: '#00d4ff', white: '#ffffff',
+      },
+      fontFamily: 'JetBrains Mono, monospace',
+      fontSize: 14,
+      cursorBlink: true,
+      scrollback: 1000,
+    });
+
+    if (window.FitAddon) {
+      fitAddon = new window.FitAddon.FitAddon();
+      term.loadAddon(fitAddon);
+    }
+    
+    term.open(termContainer);
+    if (fitAddon) fitAddon.fit();
+
+    term.onData(e => {
+      switch (e) {
+        case '\r':
+          term.write('\r\n');
+          handleCommand(currentInput);
+          currentInput = '';
+          break;
+        case '\u007F':
+          if (currentInput.length > 0) {
+            currentInput = currentInput.substr(0, currentInput.length - 1);
+            term.write('\b \b');
+          }
+          break;
+        default:
+          if (e >= String.fromCharCode(0x20) && e <= String.fromCharCode(0x7E)) {
+            currentInput += e;
+            term.write(e);
+          }
+      }
+    });
+
+    term.writeln('\x1b[38;2;139;148;158mWelcome to GoTerminal shell.\x1b[0m');
+    term.writeln('\x1b[38;2;139;148;158mType "go run main.go" or "help".\x1b[0m\r\n');
+    promptTerminal();
+  }
+
+  function promptTerminal() {
+    if (!term) return;
+    term.write('\x1b[38;2;0;255;65mgopher@goterminal\x1b[0m:\x1b[38;2;0;212;255m~\x1b[0m$ ');
+  }
+
+  function handleCommand(cmd) {
+    const c = cmd.trim();
+    if (!c) { promptTerminal(); return; }
+    
+    const parts = c.split(' ');
+    const baseCmd = parts[0].toLowerCase();
+
+    if (baseCmd === 'clear') {
+      term.clear();
+      promptTerminal();
+    } else if (c === 'go run main.go' || c === 'run') {
+      term.write('\x1b[38;2;139;148;158m// Compiling and running via go.dev/play...\x1b[0m\r\n');
+      runCurrentCode();
+    } else if (baseCmd === 'help') {
+      term.write('Available commands:\r\n  go run main.go  Run the current code\r\n  clear           Clear the terminal\r\n  ls              List files\r\n  pwd             Print working directory\r\n  whoami          Print current user\r\n  help            Show this help menu\r\n');
+      promptTerminal();
+    } else if (baseCmd === 'ls') {
+      term.write('main.go\r\n');
+      promptTerminal();
+    } else if (baseCmd === 'pwd') {
+      term.write('/home/gopher/project\r\n');
+      promptTerminal();
+    } else if (baseCmd === 'whoami') {
+      const name = window.App ? window.App.state.player.name : 'gopher';
+      term.write(`${name}\r\n`);
+      promptTerminal();
+    } else if (baseCmd === 'date') {
+      term.write(`${new Date().toString()}\r\n`);
+      promptTerminal();
+    } else if (baseCmd === 'echo') {
+      term.write(`${parts.slice(1).join(' ')}\r\n`);
+      promptTerminal();
+    } else {
+      term.write(`bash: ${parts[0]}: command not found\r\n`);
+      promptTerminal();
+    }
+  }
+
+  /* ── Init ───────────────────────────────────────────────────── */
   async function init(containerId, initialCode) {
+    if (initialCode) currentCode = initialCode;
+    initTerminal();
     const container = document.getElementById(containerId);
     if (!container) return;
 
@@ -240,15 +346,8 @@ func main() {
       runBtn.innerHTML = '<span class="spin">⟳</span> Running...';
     }
 
-    if (outputPanel) {
-      outputPanel.innerHTML = `
-        <div class="output-line">
-          <span class="output-prefix">$</span>
-          <span class="output-text info">go run main.go...</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
-          <div class="typing-indicator"><span></span><span></span><span></span></div>
-        </div>`;
+    if (outputPanel && term) {
+      term.write('\r\n\x1b[38;2;139;148;158mgo run main.go...\x1b[0m\r\n');
     }
 
     try {
@@ -261,7 +360,7 @@ func main() {
       // Complete run quest
       window.Gamification && window.Gamification.completeQuest && window.Gamification.completeQuest('q_run_code');
 
-      if (outputPanel) {
+      if (outputPanel && term) {
         renderOutput(outputPanel, result);
       }
 
@@ -278,12 +377,9 @@ func main() {
       }
 
     } catch (err) {
-      if (outputPanel) {
-        outputPanel.innerHTML = `
-          <div class="output-line">
-            <span class="output-prefix">!</span>
-            <span class="output-text error">Error: ${window.Terminal.escapeHtml(err.message)}</span>
-          </div>`;
+      if (outputPanel && term) {
+        term.write(`\r\n\x1b[31m! Error: ${err.message}\x1b[0m\r\n`);
+        promptTerminal();
       }
     } finally {
       if (runBtn) {
@@ -295,61 +391,40 @@ func main() {
   }
 
   function renderOutput(container, result) {
-    container.innerHTML = '';
-
     const hasErrors = result.errors && result.errors.trim().length > 0;
     const hasOutput = result.output && result.output.trim().length > 0;
 
-    if (hasErrors) {
-      const lines = result.errors.split('\n');
-      lines.forEach(line => {
-        if (!line.trim()) return;
-        const div = document.createElement('div');
-        div.className = 'output-line';
-        div.innerHTML = `
-          <span class="output-prefix" style="color:var(--red-error)">!</span>
-          <span class="output-text error">${window.Terminal.escapeHtml(line)}</span>`;
-        container.appendChild(div);
-      });
-    }
+    if (term) {
+      if (hasErrors) {
+        const lines = result.errors.split('\n');
+        lines.forEach(line => {
+          if (!line.trim()) return;
+          term.write(`\r\n\x1b[31m! ${line}\x1b[0m`);
+        });
+      }
 
-    if (hasOutput) {
-      const lines = result.output.split('\n');
-      lines.forEach(line => {
-        const div = document.createElement('div');
-        div.className = 'output-line';
-        div.innerHTML = `
-          <span class="output-prefix">→</span>
-          <span class="output-text success">${window.Terminal.escapeHtml(line)}</span>`;
-        container.appendChild(div);
-      });
-    }
+      if (hasOutput) {
+        const lines = result.output.split('\n');
+        lines.forEach(line => {
+          term.write(`\r\n\x1b[32m→ ${line}\x1b[0m`);
+        });
+      }
 
-    if (!hasErrors && !hasOutput) {
-      container.innerHTML = `
-        <div class="output-line">
-          <span class="output-prefix">→</span>
-          <span class="output-text info">(no output)</span>
-        </div>`;
-    }
+      if (!hasErrors && !hasOutput) {
+        term.write('\r\n\x1b[38;2;139;148;158m→ (no output)\x1b[0m');
+      }
 
-    // Show runtime info
-    const info = document.createElement('div');
-    info.style.cssText = 'color:var(--text-dim);font-size:0.7rem;margin-top:8px;font-family:var(--font-mono)';
-    info.textContent = `Executed via go.dev/play at ${new Date().toLocaleTimeString()}`;
-    container.appendChild(info);
+      term.write(`\r\n\x1b[38;2;139;148;158mExecuted via go.dev/play at ${new Date().toLocaleTimeString()}\x1b[0m\r\n`);
+      promptTerminal();
+    }
   }
 
   /* ── Reset Editor ───────────────────────────────────────────── */
   function resetToDefault(lessonStartCode) {
     setCode(lessonStartCode || defaultCode());
-    const outputPanel = document.getElementById('output-panel');
-    if (outputPanel) {
-      outputPanel.innerHTML = `
-        <div class="output-line">
-          <span class="output-prefix">$</span>
-          <span class="output-text info">// Output will appear here after running</span>
-        </div>`;
+    if (term) {
+      term.clear();
+      promptTerminal();
     }
   }
 
@@ -375,6 +450,7 @@ func main() {
     runCode,
     runCurrentCode,
     renderOutput,
+    layout: () => { if (fitAddon) fitAddon.fit(); },
     resetToDefault,
     shareCode,
     formatCode,

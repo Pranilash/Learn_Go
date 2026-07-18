@@ -11,7 +11,6 @@
   display: none !important;
 }
 
-/* ── Home View ──────────────────────────────────────────────────── */
 .home-logo-ascii {
   font-family: var(--font-mono);
   font-size: clamp(0.28rem, 1.1vw, 0.55rem);
@@ -23,6 +22,8 @@
   user-select: none;
   animation: logoFadeIn 1.2s var(--ease-slow) both;
 }
+
+
 
 @keyframes logoFadeIn {
   from { opacity: 0; transform: translateY(-12px); }
@@ -532,6 +533,34 @@
   20%       { opacity: 1; }
   60%       { opacity: 0.3; }
 }
+
+/* ── Resizable Layout Gutters ─────────────────────────────────────── */
+.resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 50;
+  background: transparent;
+  transition: background 0.2s var(--ease-fast);
+}
+
+.resizer:hover, .resizer.dragging {
+  background: var(--green-primary);
+  opacity: 0.5;
+}
+
+#sidebar-resizer {
+  right: -3px; /* Hang over the edge slightly for easier grabbing */
+}
+
+#playground-resizer {
+  left: -3px;
+}
+
+/* ── HUD ────────────────────────────────────────────────────────── */
+#hud {
 
 /* ── Tooltip ────────────────────────────────────────────────────── */
 [data-tooltip] { position: relative; }

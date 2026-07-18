@@ -616,6 +616,23 @@ window.App = (function () {
     }
   }
 
+  /* ── Sidebar Toggle ─────────────────────────────────────────── */
+  function toggleSidebar() {
+    const app = document.getElementById('app');
+    if (!app) return;
+    if (window.innerWidth <= 900) {
+      app.classList.toggle('sidebar-open');
+    } else {
+      app.classList.toggle('sidebar-collapsed');
+      // Trigger Monaco relayout
+      setTimeout(() => {
+        if (window.monaco && window.monaco.editor) {
+          window.monaco.editor.getEditors().forEach(e => e.layout());
+        }
+      }, 450); // wait for CSS transition
+    }
+  }
+
   /* ── Easter Egg: Konami Code ────────────────────────────────── */
   const KONAMI = [38,38,40,40,37,39,37,39,66,65];
   let konamiProgress = 0;
@@ -659,9 +676,73 @@ window.App = (function () {
     updateHUD();
   }
 
+  /* ── Layout Resizers ────────────────────────────────────────── */
+  function initResizers() {
+    const sidebarResizer = document.getElementById('sidebar-resizer');
+    const playgroundResizer = document.getElementById('playground-resizer');
+    
+    let isResizingSidebar = false;
+    let isResizingPlayground = false;
+
+    if (sidebarResizer) {
+      sidebarResizer.addEventListener('mousedown', (e) => {
+        isResizingSidebar = true;
+        sidebarResizer.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+      });
+    }
+
+    if (playgroundResizer) {
+      playgroundResizer.addEventListener('mousedown', (e) => {
+        isResizingPlayground = true;
+        playgroundResizer.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+      });
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (isResizingSidebar) {
+        // Limit sidebar width between 150px and 500px
+        const newWidth = Math.min(Math.max(150, e.clientX), 500);
+        document.documentElement.style.setProperty('--sidebar-w', `${newWidth}px`);
+      }
+      
+      if (isResizingPlayground) {
+        // Playground width is total width minus mouse X
+        const newWidth = window.innerWidth - e.clientX;
+        // Limit between 200px and 80% of screen
+        const maxW = window.innerWidth * 0.8;
+        const bounded = Math.min(Math.max(200, newWidth), maxW);
+        document.documentElement.style.setProperty('--playground-w', `${bounded}px`);
+        
+        // Relayout Monaco while dragging
+        if (window.monaco && window.monaco.editor) {
+          window.monaco.editor.getEditors().forEach(editor => editor.layout());
+        }
+        if (window.Playground && window.Playground.term && window.Playground.fitAddon) {
+          window.Playground.fitAddon.fit();
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isResizingSidebar) {
+        isResizingSidebar = false;
+        if (sidebarResizer) sidebarResizer.classList.remove('dragging');
+      }
+      if (isResizingPlayground) {
+        isResizingPlayground = false;
+        if (playgroundResizer) playgroundResizer.classList.remove('dragging');
+      }
+      document.body.style.cursor = '';
+    });
+  }
+
   /* ── Bootstrap ──────────────────────────────────────────────── */
   function init() {
     loadState();
+    
+    initResizers();
 
     // Initialize gamification engine
     window.Gamification.init(state, {
@@ -702,6 +783,7 @@ window.App = (function () {
     navigateToDashboard,
     navigateToLesson,
     togglePlayground,
+    toggleSidebar,
     updateHUD,
     renderSidebar,
     resetState,

@@ -13,6 +13,9 @@
   <link rel="stylesheet" href="styles/animations.css" />
   <link rel="stylesheet" href="styles/components.css" />
   <link rel="stylesheet" href="styles/layout.css" />
+  
+  <!-- xterm.js CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css" />
 </head>
 <body>
 
@@ -23,9 +26,14 @@
 
   <!-- ── HUD (always visible in app view) ──────────────────────── -->
   <header id="hud">
-    <div class="hud-logo">
-      <span class="logo-icon">⬡</span>
-      <span>GoTerminal</span>
+    <div style="display:flex;align-items:center;gap:var(--sp-2)">
+      <button class="sidebar-toggle-btn" onclick="App.toggleSidebar()" style="background:none;border:none;color:var(--green-primary);font-size:1.2rem;cursor:pointer">
+        ☰
+      </button>
+      <div class="hud-logo">
+        <span class="logo-icon">⬡</span>
+        <span>GoTerminal</span>
+      </div>
     </div>
 
     <div class="hud-xp-section">
@@ -70,7 +78,8 @@
   </header>
 
   <!-- ── Sidebar ─────────────────────────────────────────────── -->
-  <aside id="sidebar">
+  <aside id="sidebar" style="position:relative">
+    <div class="resizer" id="sidebar-resizer" title="Drag to resize sidebar"></div>
     <div class="sidebar-header">
       <div class="sidebar-title">📚 Curriculum</div>
     </div>
@@ -178,7 +187,8 @@
   </main>
 
   <!-- ── Playground Panel ────────────────────────────────────── -->
-  <section id="playground">
+  <section id="playground" style="position:relative">
+    <div class="resizer" id="playground-resizer" title="Drag to resize playground"></div>
     <div class="playground-header">
       <span class="playground-title">💻 Go Playground</span>
       <button class="btn btn-ghost btn-sm" onclick="App.togglePlayground()" data-tooltip="Close playground">✕</button>
@@ -303,6 +313,14 @@
 
 <!-- 2. Gamification engine (no DOM deps yet) -->
 <script src="gamification.js"></script>
+
+<!-- xterm.js (terminal) -->
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+<script>
+  // Save xterm.js Terminal class before our terminal.js overwrites it
+  window.XTermTerminal = window.Terminal;
+</script>
 
 <!-- 3. Terminal renderer -->
 <script src="terminal.js"></script>
