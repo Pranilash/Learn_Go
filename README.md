@@ -8,10 +8,11 @@
 
 ## ✨ Key Features
 - **Immersive CRT Aesthetic:** Matrix rain, phosphor glow, scanlines, and typewriter effects.
-- **Interactive Code Editor:** Embedded Monaco editor (VS Code's core) with custom Go syntax highlighting.
-- **Live Code Execution:** Compiles and runs your Go code natively through the official `go.dev/play` API.
-- **Gamification Engine:** Earn XP, unlock over 50 developer titles and badges, complete daily quests, and maintain learning streaks.
-- **Boss Battles:** Time-constrained coding challenges at the end of each curriculum phase to test your cumulative knowledge.
+- **Interactive Code Editor:** Embedded Monaco editor (VS Code's core) with a custom Go syntax theme.
+- **Built-in Shell:** An xterm.js-powered terminal in the playground — run `go run main.go`, `help`, `whoami`, and more.
+- **Live Code Execution:** Compiles and runs your Go code natively through the official `go.dev/play` API (with a legacy endpoint fallback).
+- **Gamification Engine:** Earn XP, climb 50 developer titles, unlock 48 badges, complete daily quests, and maintain learning streaks.
+- **Boss Battles:** Every phase ends with a timed boss battle that tests everything you've learned — beat it to claim rare badges and big XP.
 - **Offline-First State Machine:** Progress is seamlessly persisted to your browser's local storage.
 
 ## 🛠️ Installation & Setup
@@ -42,63 +43,54 @@ GoTerminal requires no build steps or bundlers! It is a pure native web applicat
 
 ## 📚 Curriculum / Chapters
 
-The curriculum is structured sequentially, designed to map C++ concepts to idiomatic Go.
+69 lessons across 6 sequential phases. Phase 1 is fully authored; later phases are rolling out progressively (their first lessons are live, the rest carry "Coming Soon" placeholders that unlock as content lands).
 
-### 🟢 Phase 1: Go Fundamentals (C++ Translation)
+### 🟢 Phase 1: Go Fundamentals (20 lessons)
 - Program Structure & Packages (`main` vs `iostream`)
 - Variables, Constants, and Zero Values
-- Pointers & Memory Management (No pointer arithmetic!)
 - Control Structures (`if`, `switch`, `for`)
-- Arrays, Slices (Dynamic Arrays), and Maps (Hash Tables)
-- Functions, Multiple Returns, and Defer
-- **Boss Battle:** "The Syntax Sentinel"
+- Functions, Multiple Returns, and `defer`
+- Pointers (no pointer arithmetic!), Arrays, Slices, and Maps
+- Structs, Methods, and Interfaces (duck typing, embedding)
+- Error Handling Patterns (no exceptions!)
+- Goroutines, Channels, `select` & Timeouts
+- WaitGroups, Mutexes & the Race Detector
+- `context` Cancellation, Go Modules (`go mod`), and Testing (`testing`, table-driven tests)
+- **Boss Battle:** ⚔️ *The Concurrency Gauntlet*
 
-### 🔵 Phase 2: Structs, Interfaces & OOP in Go
-- Defining and Instantiating Structs (Data objects)
-- Method Receivers (Value vs Pointer)
-- Interfaces & Duck Typing (Implicit implementation)
-- Struct Embedding (Go's answer to Inheritance)
-- Type Assertions and the empty interface `interface{}`
-- **Boss Battle:** "The Architect"
+### 🔵 Phase 2: Thinking Like a Gopher (8 lessons)
+- Idiomatic Go patterns, gofmt discipline, and zero-value design ✅
+- Table-driven tests, mocks, and testable architecture ✅
+- Clean code, composition patterns, error wrapping, logging, benchmarking *(rolling out)*
+- **Boss Battle:** ⚔️ *The Interface Inquisition*
 
-### 🟡 Phase 3: Concurrency (Goroutines & Channels)
-- The Concurrency Model (CSP vs Threads)
-- Launching Goroutines
-- Unbuffered vs Buffered Channels
-- The `select` Statement & Timeouts
-- WaitGroups and Mutexes
-- **Boss Battle:** "The Race Condition"
+### 🟡 Phase 3: APIs: Zero to Advanced (15 lessons)
+- What an API actually is; the HTTP request-response cycle ✅
+- Building servers with `net/http` — handlers, ServeMux, JSON responses ✅
+- Routing, middleware, authentication, JWT, and full API projects *(rolling out)*
+- **Boss Battle:** ⚔️ *The API Avalanche*
 
-### 🟠 Phase 4: Standard Library & Idioms
-- Error Handling Patterns (No exceptions!)
-- The `io` and `bufio` Packages
-- JSON Serialization (`encoding/json`)
-- The `context` Package (Timeouts and Cancellation)
-- Sorting and Custom Comparators
-- **Boss Battle:** "The Data Wrangler"
+### 🟠 Phase 4: Databases (8 lessons) *(rolling out)*
+- SQL fundamentals → PostgreSQL in Go, CRUD, transactions, indexes, migrations
+- **Boss Battle:** ⚔️ *The Query Leviathan*
 
-### 🔴 Phase 5: Web & Networking
-- Building HTTP Servers (`net/http`)
-- Handling Requests, Routes, and Middleware
-- Making HTTP Requests (Clients)
-- Working with Databases (`database/sql`)
-- **Boss Battle:** "The Network Phantom"
+### 🔴 Phase 5: Production Backend (12 lessons) *(rolling out)*
+- Clean architecture, dependency injection, structured logging, Redis caching, Docker, CI/CD
+- **Boss Battle:** ⚔️ *The Production Overlord*
 
-### 🟣 Phase 6: Production Engineering
-- Writing Unit Tests and Table-Driven Tests (`testing`)
-- Profiling (`pprof`) and Benchmarking
-- Modules and Dependency Management (`go mod`)
-- Best Practices & Go Project Layouts
-- **Final Boss:** "The Production Overlord"
+### 🟣 Phase 6: Reading Enterprise Code (6 lessons) *(rolling out)*
+- Navigating large codebases, finding entry points, tracing request flow, debugging strategies
+- **Boss Battle:** ⚔️ *The Legacy Labyrinth*
 
 ## 💡 Technologies Used
 - **HTML5 / CSS3** (Custom Grid system, CSS Variables, Keyframe Animations)
 - **Vanilla JavaScript (ES6+)** (IIFE Modules, State Machine, LocalStorage API)
 - **Monaco Editor** (Loaded via CDN for code editing)
+- **xterm.js** (Terminal emulation for the playground shell)
 - **Go Playground API** (For remote code execution)
 
 ## ⌨️ Easter Eggs & Secrets
-Keep an eye out for hidden developer commands! Try entering classic cheat codes on your keyboard or running hidden commands in the playground to unlock secret badges.
+Keep an eye out for hidden developer commands! Try entering classic cheat codes on your keyboard (↑↑↓↓←→←→BA), type secret words anywhere on the page (`gopher`…?), or run suspicious commands in the playground shell to unlock hidden badges.
 
 ---
 *Built with ❤️ for backend engineers looking to level up their stack.*

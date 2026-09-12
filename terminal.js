@@ -7,47 +7,59 @@ window.Terminal = (function () {
 
   /* ── Matrix Rain ────────────────────────────────────────────── */
   let matrixInterval = null;
+  let matrixCanvas = null;
+  let matrixCtx = null;
+  let matrixDrops = [];
+  let matrixListenersBound = false;
+
+  const MATRIX_CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{}[]()<>=+-*/&|!?;:,.@#$%^~`';
+  const MATRIX_FONT_SIZE = 14;
+
+  function resizeMatrixCanvas() {
+    if (!matrixCanvas) return;
+    matrixCanvas.width  = matrixCanvas.offsetWidth;
+    matrixCanvas.height = matrixCanvas.offsetHeight;
+    initMatrixDrops();
+  }
+
+  function initMatrixDrops() {
+    if (!matrixCanvas) return;
+    const columns = Math.floor(matrixCanvas.width / MATRIX_FONT_SIZE);
+    matrixDrops = new Array(columns).fill(1);
+  }
 
   function startMatrixRain(canvasId) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
 
-    function resize() {
-      canvas.width  = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
+    matrixCanvas = canvas;
+    matrixCtx = canvas.getContext('2d');
+    resizeMatrixCanvas();
+
+    // Bind window listeners ONCE — re-entering home must not stack handlers
+    if (!matrixListenersBound) {
+      matrixListenersBound = true;
+      window.addEventListener('resize', resizeMatrixCanvas);
     }
-    resize();
-    window.addEventListener('resize', resize);
-
-    const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{}[]()<>=+-*/&|!?;:,.@#$%^~`';
-    const fontSize = 14;
-    let columns;
-    let drops;
-
-    function init() {
-      columns = Math.floor(canvas.width / fontSize);
-      drops = new Array(columns).fill(1);
-    }
-    init();
-    window.addEventListener('resize', init);
 
     function draw() {
+      const canvas = matrixCanvas;
+      const ctx = matrixCtx;
       ctx.fillStyle = 'rgba(7, 10, 15, 0.05)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.font = `${fontSize}px JetBrains Mono, monospace`;
+      ctx.font = `${MATRIX_FONT_SIZE}px JetBrains Mono, monospace`;
 
-      for (let i = 0; i < drops.length; i++) {
-        const char = chars[Math.floor(Math.random() * chars.length)];
-        const x = i * fontSize;
-        const y = drops[i] * fontSize;
+      for (let i = 0; i < matrixDrops.length; i++) {
+        const char = MATRIX_CHARS[Math.floor(Math.random() * MATRIX_CHARS.length)];
+        const x = i * MATRIX_FONT_SIZE;
+        const y = matrixDrops[i] * MATRIX_FONT_SIZE;
 
         // Bright head
-        if (drops[i] * fontSize < canvas.height * 0.1 + Math.random() * canvas.height * 0.9) {
-          ctx.fillStyle = drops[i] % 3 === 0 ? '#ffffff' : '#00ff41';
+        if (matrixDrops[i] * MATRIX_FONT_SIZE < canvas.height * 0.1 + Math.random() * canvas.height * 0.9) {
+          ctx.fillStyle = matrixDrops[i] % 3 === 0 ? '#ffffff' : '#00ff41';
           ctx.shadowColor = '#00ff41';
-          ctx.shadowBlur = drops[i] % 5 === 0 ? 8 : 2;
+          ctx.shadowBlur = matrixDrops[i] % 5 === 0 ? 8 : 2;
         } else {
           ctx.fillStyle = `rgba(0, ${Math.floor(Math.random() * 80 + 180)}, ${Math.floor(Math.random() * 30)}, ${Math.random() * 0.5 + 0.3})`;
           ctx.shadowBlur = 0;
@@ -56,9 +68,9 @@ window.Terminal = (function () {
         ctx.fillText(char, x, y);
 
         if (y > canvas.height && Math.random() > 0.975) {
-          drops[i] = 0;
+          matrixDrops[i] = 0;
         }
-        drops[i]++;
+        matrixDrops[i]++;
       }
     }
 

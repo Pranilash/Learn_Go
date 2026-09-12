@@ -146,6 +146,9 @@ window.Gamification = (function() {
     { id: 'boss_slayer_1',    emoji: '⚔️', name: 'Phase 1 Boss',      desc: 'Defeat the Phase 1 Boss Battle',         xp: 200 },
     { id: 'boss_slayer_2',    emoji: '🗡️', name: 'Phase 2 Boss',      desc: 'Defeat the Phase 2 Boss Battle',         xp: 300 },
     { id: 'boss_slayer_3',    emoji: '🏹', name: 'Phase 3 Boss',      desc: 'Defeat the Phase 3 Boss Battle',         xp: 400 },
+    { id: 'boss_slayer_4',    emoji: '🗄️', name: 'Query Slayer',      desc: 'Defeat the Phase 4 Boss Battle',         xp: 500 },
+    { id: 'boss_slayer_5',    emoji: '🚀', name: 'Production Slayer', desc: 'Defeat the Phase 5 Boss Battle',         xp: 750 },
+    { id: 'boss_slayer_6',    emoji: '🧭', name: 'Legacy Decoder',    desc: 'Defeat the Phase 6 Boss Battle',         xp: 1000 },
     { id: 'streak_7',         emoji: '🔥', name: '7-Day Streak',      desc: 'Learn for 7 days in a row',              xp: 150 },
     { id: 'streak_30',        emoji: '💫', name: '30-Day Streak',     desc: 'Learn for 30 days in a row',             xp: 500 },
     { id: 'speed_learner',    emoji: '⚡', name: 'Speed Learner',     desc: 'Complete 3 lessons in one day',          xp: 100 },
@@ -259,6 +262,140 @@ func main() {
 }`,
       xpReward: 1000,
       badge: 'boss_slayer_3',
+    },
+    phase4: {
+      id: 'boss4',
+      title: '⚔️  BOSS BATTLE: THE QUERY LEVIATHAN',
+      subtitle: 'Phase 4 — Databases',
+      timeLimit: 900,
+      prompt: `Build an in-memory key-value database — no external DB, just Go:
+1. Implement a Store backed by map[string]string with Set, Get, Delete and Len
+2. Add transactions: Begin() returns a *Tx that stages writes privately
+3. Tx.Commit() applies all staged writes atomically; Tx.Rollback() discards them
+4. Prove it works: stage writes in a Tx and Rollback (store unchanged),
+   then Begin again, stage, and Commit (store updated)
+5. Print the store state after each step`,
+      startCode: `package main
+
+import "fmt"
+
+// TODO: type Store — internal map[string]string + a mutex if you feel fancy
+
+// TODO: NewStore() *Store
+
+// TODO: (s *Store) Set(key, value string)
+// TODO: (s *Store) Get(key string) (string, bool)
+// TODO: (s *Store) Delete(key string)
+// TODO: (s *Store) Len() int
+
+// TODO: type Tx — stages writes, applied on Commit
+
+func main() {
+\tstore := NewStore()
+
+\ttx := store.Begin()
+\t// TODO: stage some writes on tx, then tx.Rollback()
+\tfmt.Println("After rollback:", store.Snapshot())
+
+\ttx2 := store.Begin()
+\t// TODO: stage writes on tx2, then tx2.Commit()
+\tfmt.Println("After commit:", store.Snapshot())
+}`,
+      xpReward: 1250,
+      badge: 'boss_slayer_4',
+    },
+    phase5: {
+      id: 'boss5',
+      title: '⚔️  BOSS BATTLE: THE PRODUCTION OVERLORD',
+      subtitle: 'Phase 5 — Production Backend',
+      timeLimit: 900,
+      prompt: `Build a composable HTTP middleware chain — the backbone of every production Go API:
+1. Define  type Middleware func(http.Handler) http.Handler
+2. Implement Chain(mws ...Middleware) Middleware that wraps them in order
+3. Write a Logger middleware: prints "method path" before calling next
+4. Write a Recoverer middleware: recovers from panics and responds 500 instead of crashing
+5. Demonstrate with httptest: one handler that panics (Recoverer saves it)
+   and one that succeeds — print each response code
+
+Your program must compile AND terminate in the playground.
+Do NOT call http.ListenAndServe — use httptest.NewRequest + httptest.NewRecorder.`,
+      startCode: `package main
+
+import (
+\t"fmt"
+\t"net/http"
+)
+
+// TODO: type Middleware func(http.Handler) http.Handler
+
+// TODO: Chain(mws ...Middleware) Middleware
+
+// TODO: Logger — log method+path, then call next
+
+// TODO: Recoverer — recover() panics, respond http.StatusInternalServerError
+
+func main() {
+\t// TODO: build a chain of Recoverer(Logger(...))
+\t// TODO: wrap a panicking handler and a healthy handler
+\t// TODO: fire httptest requests at them, print status codes
+\tfmt.Println("Chain your middlewares!")
+}`,
+      xpReward: 1500,
+      badge: 'boss_slayer_5',
+    },
+    phase6: {
+      id: 'boss6',
+      title: '⚔️  BOSS BATTLE: THE LEGACY LABYRINTH',
+      subtitle: 'Phase 6 — Reading Enterprise Code',
+      timeLimit: 1200,
+      prompt: `A departed engineer left this behind. It compiles. Nobody knows why.
+
+func pipeline(steps []string, done chan bool) {
+\ti := 0
+L:
+\tif i < len(steps) {
+\t\tif steps[i] == "test" { fmt.Print("[PASS] ") } else { fmt.Print("<" + steps[i] + "> ") }
+\t\ti++
+\t\tgoto L
+\t}
+\tdone <- true
+}
+
+Refactor it WITHOUT changing its output. Requirements:
+1. Kill the goto — use range over the slice
+2. Extract the step-formatting into a named function
+3. Introduce clear types/names where they aid reading
+4. The program must print EXACTLY:
+   <build> [PASS] <deploy> done
+5. Keep it runnable in the playground (no packages, just main)`,
+      startCode: `package main
+
+import (
+\t"fmt"
+)
+
+// Legacy behavior to preserve — output must stay byte-for-byte identical:
+//
+//\tfunc pipeline(steps []string, done chan bool) {
+//\t\ti := 0
+//\tL:
+//\t\tif i < len(steps) {
+//\t\t\tif steps[i] == "test" { fmt.Print("[PASS] ") } else { fmt.Print("<" + steps[i] + "> ") }
+//\t\t\ti++
+//\t\t\tgoto L
+//\t\t}
+//\t\tdone <- true
+//\t}
+
+func main() {
+\tsteps := []string{"build", "test", "deploy"}
+\tdone := make(chan bool)
+\tgo pipeline(steps, done)
+\t<-done
+\tfmt.Println("done")
+}`,
+      xpReward: 2000,
+      badge: 'boss_slayer_6',
     },
   };
 
@@ -428,7 +565,21 @@ func main() {
     if (!_state.progress.dailyActivity) _state.progress.dailyActivity = {};
     _state.progress.dailyActivity[today] = (_state.progress.dailyActivity[today] || 0) + 1;
 
-    awardXP(xpReward, `Lesson: ${lessonId}`);
+    if (xpReward > 0) awardXP(xpReward, `Lesson: ${lessonId}`);
+    checkAchievements();
+    if (_saveCallback) _saveCallback();
+  }
+
+  /* Track exercise completions separately — exercises must NOT pollute
+     completedLessons (they'd inflate stats and lesson-count achievements) */
+  function markExerciseComplete(exerciseId, xpReward) {
+    if (!_state) return;
+    if (!_state.progress.completedExercises) _state.progress.completedExercises = [];
+    if (_state.progress.completedExercises.includes(exerciseId)) return;
+
+    _state.progress.completedExercises.push(exerciseId);
+
+    if (xpReward > 0) awardXP(xpReward, `Exercise: ${exerciseId}`);
     checkAchievements();
     if (_saveCallback) _saveCallback();
   }
@@ -495,12 +646,23 @@ func main() {
     awardXP(boss.xpReward, `Boss Battle: Phase ${phaseKey}`);
     if (boss.badge) unlockBadge(boss.badge);
 
+    // Mark the boss lesson itself complete (0 extra XP — battle XP already awarded)
+    const phaseNum = parseInt(String(phaseKey).replace('phase', ''), 10);
+    if (!isNaN(phaseNum) && window.Curriculum) {
+      const bossLesson = window.Curriculum.getLessonsByPhase(phaseNum).find(l => l.bossLesson);
+      if (bossLesson) markLessonComplete(bossLesson.id, 0);
+    }
+
     showToast({
       icon: '⚔️',
       title: 'BOSS DEFEATED!',
       message: `Phase boss destroyed! +${boss.xpReward} XP`,
       type: 'boss',
     });
+
+    // Refresh sidebar checkmarks and HUD
+    if (window.App && window.App.renderSidebar) window.App.renderSidebar();
+    if (window.App && window.App.updateHUD) window.App.updateHUD();
   }
 
   function bossTimeout(boss) {
@@ -705,6 +867,7 @@ func main() {
     checkAchievements,
     updateStreak,
     markLessonComplete,
+    markExerciseComplete,
     startBossBattle,
     completeBossBattle,
     exitBossBattle,

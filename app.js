@@ -18,6 +18,7 @@ window.App = (function () {
     progress: {
       currentLessonId: 'p1-l1',
       completedLessons: [],
+      completedExercises: [],
       unlockedPhases: [1],
       dailyActivity: {},
       dailyQuests: null,
@@ -46,6 +47,9 @@ window.App = (function () {
         const saved = JSON.parse(raw);
         // Deep merge with defaults
         state = deepMerge(JSON.parse(JSON.stringify(DEFAULT_STATE)), saved);
+        // Migration: exercises were once stored as lessons — strip them out
+        state.progress.completedLessons = (state.progress.completedLessons || [])
+          .filter(id => !String(id).startsWith('ex_'));
       } else {
         state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
@@ -153,7 +157,10 @@ window.App = (function () {
   }
 
   /* ── Lesson Renderer ────────────────────────────────────────── */
+  let lessonRenderToken = 0;
+
   async function renderLesson(lesson) {
+    const token = ++lessonRenderToken;
     const view = document.getElementById('lesson-view');
     if (!view) return;
 
@@ -196,6 +203,9 @@ window.App = (function () {
       await window.Terminal.renderLessonTheory(lesson, theorySection);
     }
 
+    // A newer navigation took over while theory rendered — abandon this stale render
+    if (token !== lessonRenderToken) return;
+
     // Code Example
     if (lesson.codeExample && lesson.codeExample.trim()) {
       const exHeader = window.Terminal.buildSectionHeading('💻', 'Code Example', 'cyan');
@@ -226,7 +236,7 @@ window.App = (function () {
       const exContainer = document.createElement('div');
       body.appendChild(exContainer);
       window.Terminal.renderExercises(lesson.exercises, exContainer, (exId, xp) => {
-        window.Gamification.markLessonComplete(`ex_${exId}`, xp);
+        window.Gamification.markExerciseComplete(exId, xp);
       });
     }
 
@@ -325,7 +335,8 @@ window.App = (function () {
     const phaseLessons = window.Curriculum.getLessonsByPhase(lesson.phase).filter(l => !l.bossLesson);
     const allComplete = phaseLessons.every(l => state.progress.completedLessons.includes(l.id));
     if (allComplete) {
-      const phaseBadges = { 1: 'phase1_complete', 2: 'phase2_complete', 3: 'phase3_complete' };
+      const phaseBadges = { 1: 'phase1_complete', 2: 'phase2_complete', 3: 'phase3_complete',
+                            4: 'phase4_complete', 5: 'phase5_complete', 6: 'phase6_complete' };
       if (phaseBadges[lesson.phase]) window.Gamification.unlockBadge(phaseBadges[lesson.phase]);
     }
 
@@ -587,7 +598,7 @@ window.App = (function () {
     state.player.lastActive = new Date().toDateString();
     saveState();
     hideNamePrompt();
-    window.Gamification.showToast({ icon: '🦫', title: `Welcome, ${state.player.name}!`, message: 'Your journey to Go mastery begins now.' });
+    window.Gamification.showToast({ icon: '🦫', title: `Welcome, ${window.Terminal.escapeHtml(state.player.name)}!`, message: 'Your journey to Go mastery begins now.' });
     window.Terminal.animateHomeTerminal('home-terminal', state.player.name);
     updateHomeStats();
   }
@@ -634,19 +645,20 @@ window.App = (function () {
   }
 
   /* ── Easter Egg: Konami Code ────────────────────────────────── */
-  const KONAMI = [38,38,40,40,37,39,37,39,66,65];
+  const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
   let konamiProgress = 0;
 
   function setupKonami() {
     document.addEventListener('keydown', (e) => {
-      if (e.keyCode === KONAMI[konamiProgress]) {
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (key === KONAMI[konamiProgress]) {
         konamiProgress++;
         if (konamiProgress === KONAMI.length) {
           konamiProgress = 0;
           window.Gamification.checkEasterEgg('konami');
         }
       } else {
-        konamiProgress = 0;
+        konamiProgress = key === KONAMI[0] ? 1 : 0;
       }
     });
   }
@@ -719,9 +731,7 @@ window.App = (function () {
         if (window.monaco && window.monaco.editor) {
           window.monaco.editor.getEditors().forEach(editor => editor.layout());
         }
-        if (window.Playground && window.Playground.term && window.Playground.fitAddon) {
-          window.Playground.fitAddon.fit();
-        }
+        if (window.Playground) window.Playground.layout();
       }
     });
 
